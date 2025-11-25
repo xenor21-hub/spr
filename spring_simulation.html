@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>용수철 늘어남 시뮬레이터</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 30px;
+    }
+    #controls {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 20px;
+      font-size: 18px;
+    }
+    canvas {
+      border: 1px solid #333;
+      background: #f5f5f5;
+    }
+  </style>
+</head>
+<body>
+  <h2>용수철 실험: 무게에 따라 얼마나 늘어날까?</h2>
+  <p>두 용수철에 무게(10~2000g)를 달아보고 늘어난 정도를 비교해보세요!</p>
+
+  <div id="controls" style="flex-wrap:wrap; gap:20px; justify-content:center;">
+    <label>
+      왼쪽 용수철 무게(직접 입력):
+      <input id="weightLeft" type="number" min="10" max="2000" value="10"> g
+    </label>
+
+    <label>
+      오른쪽 용수철 무게(직접 입력):
+      <input id="weightRight" type="number" min="10" max="2000" value="10"> g
+    </label>
+  </div>
+
+  <div style="display:flex; gap:20px; flex-wrap:wrap; justify-content:center;">
+    <canvas id="leftSpring" width="300" height="500"></canvas>
+    <canvas id="rightSpring" width="300" height="500"></canvas>
+  </div>
+
+  <h3>⚖ 무게와 늘어난 길이의 관계 그래프</h3>
+  <canvas id="graphCanvas" width="500" height="300" style="max-width:90%;"></canvas>
+
+  <script>
+    function createSpring(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const baseSpringLength = 80;
+
+      let currentExtension = 0;
+      let targetExtension = 0;
+
+      function getExtension(weight) {
+        return weight * 0.15;
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "black";
+        ctx.fillRect(100, 20, 100, 10);
+
+        const springLength = baseSpringLength + currentExtension;
+        const bottom = 30 + springLength;
+
+        ctx.beginPath();
+        ctx.moveTo(150, 30);
+        const coils = 10;
+        for (let i = 0; i < coils; i++) {
+          let x = i % 2 === 0 ? 130 : 170;
+          let y = 30 + (i + 1) * (springLength / coils);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = "gray";
+        ctx.fillRect(130, bottom, 40, 40);
+
+        ctx.fillStyle = "black";
+        ctx.font = "16px Arial";
+        ctx.fillText(`늘어난 길이: ${Math.round(currentExtension)} px`, 70, bottom + 70);
+      }
+
+      function animate() {
+        currentExtension += (targetExtension - currentExtension) * 0.08;
+        if (Math.abs(targetExtension - currentExtension) > 0.3) requestAnimationFrame(animate);
+        draw();
+      }
+
+      return {
+        setWeight(weight) {
+          targetExtension = getExtension(weight);
+          animate();
+        },
+        getExtension
+      };
+    }
+
+    const leftSpring = createSpring("leftSpring");
+    const rightSpring = createSpring("rightSpring");
+
+    document.getElementById("weightLeft").addEventListener("input", updateSprings);
+    document.getElementById("weightRight").addEventListener("input", updateSprings);
+
+    function updateSprings() {
+      const wL = parseInt(weightLeft.value) || 10;
+      const wR = parseInt(weightRight.value) || 10;
+      leftSpring.setWeight(wL);
+      rightSpring.setWeight(wR);
+      drawGraph();
+    }
+
+    function drawGraph() {
+      const g = document.getElementById("graphCanvas").getContext("2d");
+      g.clearRect(0, 0, 500, 300);
+
+      const points = [];
+      for (let w = 0; w <= 2000; w += 100) {
+        points.push({ w, x: w * 0.15 });
+      }
+
+      g.beginPath();
+      g.moveTo(0, 300 - points[0].x);
+      points.forEach(p => g.lineTo(p.w / 4, 300 - p.x));
+      g.stroke();
+
+      g.fillText("무게(g)", 450, 290);
+      g.fillText("늘어난 길이(px)", 10, 10);
+    }
+
+    updateSprings();
+  </script>
+</body>
+</html>
